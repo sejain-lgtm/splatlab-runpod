@@ -1,0 +1,6 @@
+runpod>=2.4
+torch>=2.3
+numpy
+pillow
+requests
+matplotlib

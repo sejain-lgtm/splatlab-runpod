@@ -1,0 +1,7 @@
+data/
+runs/*/
+!runs/showcase/
+__pycache__/
+*.tar.gz
+.env*
+runs/*.log

@@ -1,0 +1,83 @@
+== SplatLab-on-Runpod | backend=runpod | N=2000 T=1500 | out=runs/showcase
+
+-- round 1/5 plan: This is round 1 with no prior results, so the baseline must be established alongside first explorations of the most promising mechanisms. Key uncertainties: whether error-guided respawning helps under a fixed budget, whether gradient-based initialisation beats grid, and whether SSIM-augmented loss i
+   · baseline: GaussianImage-style default recipe (reference point).
+   · baseline_grid: A grid initialisation with moderate learning rates and constant schedule provides a strong reference PSNR for 
+   · respawn_weak10: Respawning the 10% weakest Gaussians onto high-error pixels every 300 steps improves PSNR over no respawning a
+   · grad_init: Gradient-magnitude initialisation places Gaussians where image detail is, yielding higher PSNR than grid initi
+   · cosine_l1ssim: A cosine schedule with an L1+SSIM loss accelerates fine-detail fitting and improves PSNR over constant-schedul
+   · sigmoid_highlr: Sigmoid colour activation with a higher colour learning rate allows stable, faster colour convergence and high
+  ✓ respawn_weak10                     PSNR 26.905  SSIM 0.7513  [RTX PRO 6000 Blackwell Serve xtuih2o2 9.0s]
+  ✓ sigmoid_highlr                     PSNR 25.783  SSIM 0.7283  [RTX PRO 6000 Blackwell Serve cmifjxv2 9.6s]
+  ✓ baseline_grid                      PSNR 26.915  SSIM 0.7802  [RTX PRO 6000 Blackwell Serve cmifjxv2 9.0s]
+  ✓ grad_init                          PSNR 25.407  SSIM 0.7128  [RTX PRO 6000 Blackwell Serve xq9hi7x2 11.0s]
+  ✓ baseline                           PSNR 25.875  SSIM 0.7309  [RTX PRO 6000 Blackwell Serve mgjd9vxc 11.7s]
+  ✓ cosine_l1ssim                      PSNR 25.329  SSIM 0.7647  [RTX PRO 6000 Blackwell Serve xtuih2o2 22.7s]
+   round wall 32.7s | best so far baseline_grid 26.915 dB
+
+-- round 2/5 plan: Grid init dominates random and gradient init; respawn at 10%/300 steps matches the best PSNR but slightly lowers SSIM, suggesting it is roughly neutral-to-positive. Sigmoid colour activation and cosine+l1_ssim underperformed, so the strongest direction is refining the grid baseline with better-tuned
+   · grid_respawn5_600: Gentler respawning (5% every 600 steps) retains the PSNR benefit of error-guided respawning while avoiding the
+   · grid_higher_lr_xy: With grid init, a higher mean learning rate lets Gaussians migrate to image detail faster, improving PSNR at f
+   · grid_higher_lr_chol: A higher Cholesky learning rate lets Gaussian footprints adapt faster to structure scale, improving PSNR.
+   · grid_small_scale: Smaller initial Gaussian footprint (init_scale 0.5) reduces overlap blur and improves fine-detail PSNR.
+   · grid_cosine_warmup: A cosine schedule with short warmup on top of the grid baseline improves late-stage refinement and PSNR.
+   · grid_image_color_respawn: Initialising colours from the image (image_color init) plus mild respawning speeds colour convergence and rais
+  ✓ grid_small_scale                   PSNR 26.443  SSIM 0.7565  [RTX PRO 6000 Blackwell Serve mgjd9vxc 7.7s]
+  ✓ grid_image_color_respawn           PSNR 27.098  SSIM 0.7750  [RTX PRO 6000 Blackwell Serve cmifjxv2 9.8s]
+  ✓ grid_higher_lr_chol                PSNR 27.151  SSIM 0.7899  [RTX PRO 6000 Blackwell Serve xq9hi7x2 10.0s]
+  ✓ grid_respawn5_600                  PSNR 27.033  SSIM 0.7815  [GeForce RTX 4090 gv5enlbz 10.1s]
+  ✓ grid_cosine_warmup                 PSNR 26.017  SSIM 0.7389  [RTX PRO 6000 Blackwell Serve xtuih2o2 10.9s]
+  ✓ grid_higher_lr_xy                  PSNR 26.489  SSIM 0.7703  [RTX PRO 6000 Blackwell Serve mgjd9vxc 9.4s]
+   round wall 17.7s | best so far grid_higher_lr_chol 27.151 dB
+
+-- round 3/5 plan: Grid init with lr_xy=0.01, lr_chol=0.02, lr_color=0.02 is the best recipe (27.15 dB); raising lr_chol helped while raising lr_xy hurt. Mild respawning (5%/600 or 10%/500) adds a small gain over the grid baseline, but aggressive respawning hurts SSIM. Untested: combining the best lr_chol with respawn
+   · chol02_respawn5_600: Combining the higher Cholesky lr with gentle 5%/600 respawning stacks their independent PSNR gains.
+   · chol02_image_color: Image-sampled initial colours speed colour convergence and add PSNR on top of the higher Cholesky lr.
+   · chol02_l1_loss: L1 loss reduces the dominance of large residual errors and improves PSNR over L2 at the fixed budget.
+   · chol02_sigmoid: Sigmoid colour activation stabilises colours and improves PSNR when combined with the best geometry learning r
+   · chol03_lr_color03: Further increasing lr_chol to 0.03 with a matching colour lr continues to improve adaptation speed and PSNR.
+   · chol02_init_scale2: Larger initial footprint (init_scale 2.0) gives Gaussians more coverage to shrink from, improving PSNR versus 
+  ✓ chol02_image_color                 PSNR 27.001  SSIM 0.7834  [GeForce RTX 4090 gv5enlbz 7.6s]
+  ✓ chol02_sigmoid                     PSNR 27.137  SSIM 0.7890  [RTX PRO 6000 Blackwell Serve mgjd9vxc 8.9s]
+  ✓ chol02_l1_loss                     PSNR 26.082  SSIM 0.7687  [RTX PRO 6000 Blackwell Serve xtuih2o2 9.1s]
+  ✓ chol02_respawn5_600                PSNR 27.318  SSIM 0.7912  [RTX PRO 6000 Blackwell Serve xq9hi7x2 12.8s]
+  ✓ chol03_lr_color03                  PSNR 27.221  SSIM 0.7931  [RTX PRO 6000 Blackwell Serve iopwu4i5 15.3s]
+  ✓ chol02_init_scale2                 PSNR 23.762  SSIM 0.6157  [RTX PRO 6000 Blackwell Serve cmifjxv2 21.8s]
+   round wall 22.6s | best so far chol02_respawn5_600 27.318 dB
+
+-- round 4/5 plan: Higher Cholesky lr (0.02-0.03) with grid init is the strongest lever (27.2-27.3 dB), and gentle respawning (5%/600) stacks additively. lr_xy above 0.01, cosine schedules, L1 losses, and larger init_scale all hurt; sigmoid activation and image_color init gave small mixed effects. Untested: combining 
+   · chol03_respawn5_600: Raising lr_chol from 0.02 to 0.03 on top of gentle respawning further improves PSNR.
+   · chol03_lr_color03_respawn: Adding gentle respawning to the best pure-lr recipe (lr_chol 0.03, lr_color 0.03) stacks their independent gai
+   · chol02_respawn5_400: Respawning every 400 steps instead of 600 gives more error-guided reallocation within 1500 steps and raises PS
+   · chol02_respawn10_600: A larger respawn fraction (10% every 600) improves PSNR by reallocating more dead weight to high-error regions
+   · chol02_respawn5_600_sigmoid: Sigmoid colour activation on top of the current best recipe stabilises colours and adds PSNR.
+   · chol02_respawn5_600_warmup: A short 100-step warmup on the current best recipe avoids early instability from the high Cholesky lr and impr
+  ✓ chol02_respawn5_600_sigmoid        PSNR 27.248  SSIM 0.7896  [GeForce RTX 4090 gv5enlbz 7.5s]
+  ✓ chol02_respawn10_600               PSNR 27.551  SSIM 0.7923  [RTX PRO 6000 Blackwell Serve xtuih2o2 9.7s]
+  ✓ chol03_respawn5_600                PSNR 27.398  SSIM 0.7927  [RTX PRO 6000 Blackwell Serve mgjd9vxc 10.1s]
+  ✓ chol03_lr_color03_respawn          PSNR 27.402  SSIM 0.7939  [RTX PRO 6000 Blackwell Serve cmifjxv2 12.3s]
+  ✓ chol02_respawn5_400                PSNR 27.429  SSIM 0.7917  [RTX PRO 6000 Blackwell Serve iopwu4i5 12.6s]
+  ✓ chol02_respawn5_600_warmup         PSNR 27.127  SSIM 0.7844  [RTX PRO 6000 Blackwell Serve xq9hi7x2 13.8s]
+   round wall 14.3s | best so far chol02_respawn10_600 27.551 dB
+
+-- round 5/5 plan: Best results come from grid init with lr_chol/lr_color ~0.02-0.03 and gentle respawning (5-10% every 400-600 steps); the top run uses 10% respawn fraction every 600 steps. Untested levers include respawn cadence finer than 400, lr_xy variation below 0.01, init_scale between 0.5 and 1.0, and combinin
+   · chol03_respawn10_600: Raising lr_chol from 0.02 to 0.03 on top of the 10%/600 respawn recipe further improves PSNR, as it did on the
+   · chol02_respawn10_500: Respawning every 500 steps (instead of 600) with the 10% fraction gives one extra reallocation opportunity wit
+   · chol02_respawn15_600: Increasing the respawn fraction to 15% continues the trend from 5% to 10% and yields further PSNR gains.
+   · chol02_respawn10_600_scale075: A slightly smaller initial footprint (init_scale 0.75) reduces overlap blur and improves fine detail on top of
+   · lrxy005_respawn10_600: Halving lr_xy to 0.005 stabilises mean positions under frequent respawning and improves PSNR.
+   · chol02_respawn10_600_lrcolor03: Raising lr_color to 0.03 alongside lr_chol 0.02 speeds colour convergence after respawns and improves PSNR.
+  ✓ chol02_respawn10_600_scale075      PSNR 27.311  SSIM 0.7858  [GeForce RTX 4090 gv5enlbz 6.8s]
+  ✓ chol02_respawn15_600               PSNR 27.543  SSIM 0.7915  [RTX PRO 6000 Blackwell Serve mgjd9vxc 8.9s]
+  ✓ chol02_respawn10_600_lrcolor03     PSNR 27.444  SSIM 0.7921  [RTX PRO 6000 Blackwell Serve xtuih2o2 9.3s]
+  ✓ chol02_respawn10_500               PSNR 27.447  SSIM 0.7893  [RTX PRO 6000 Blackwell Serve xq9hi7x2 11.5s]
+  ✓ chol03_respawn10_600               PSNR 27.411  SSIM 0.7927  [RTX PRO 6000 Blackwell Serve cmifjxv2 12.0s]
+  ✓ lrxy005_respawn10_600              PSNR 27.776  SSIM 0.7949  [RTX PRO 6000 Blackwell Serve iopwu4i5 12.1s]
+   round wall 12.7s | best so far lrxy005_respawn10_600 27.776 dB
+
+-- held-out generalisation check
+  ✓ best_heldout(lrxy005_respawn10_600) PSNR 30.508  SSIM 0.8686  [GeForce RTX 4090 gv5enlbz 9.3s]
+  ✓ baseline_heldout                   PSNR 28.173  SSIM 0.8134  [RTX PRO 6000 Blackwell Serve mgjd9vxc 12.0s]
+
+== done in 5.4 min | GPU 354s on 6 workers | LLM $0.018
+   report: runs/showcase/report.md
