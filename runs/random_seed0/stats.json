@@ -1,0 +1,17 @@
+{
+ "gpu_seconds": 616.07,
+ "workers": [
+  "cmifjxv2pohnu5",
+  "gv5enlbzn6foyf",
+  "iopwu4i5h3e5vu",
+  "mgjd9vxcrgjax6",
+  "xq9hi7x2jsw9ud",
+  "z4tcngvwhy5eis"
+ ],
+ "gpus": [
+  "GeForce RTX 4090",
+  "RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb"
+ ],
+ "llm_cost_usd": 0.00284658,
+ "wall_seconds": 318.84947633743286
+}

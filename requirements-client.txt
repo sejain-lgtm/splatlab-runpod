@@ -1,0 +1,6 @@
+runpod>=2.4
+numpy
+pillow
+requests
+matplotlib
+# torch is only needed for `agent.py --backend local` (GPU fitting runs on Runpod otherwise)

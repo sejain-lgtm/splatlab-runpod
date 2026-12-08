@@ -1,5 +1,8 @@
 """Runpod app: the GPU side of SplatLab-on-Runpod.
 
+`encode` is the user-facing "paper to endpoint" deliverable: send an image, get back its
+GaussianImage representation fitted with the recipe the agent discovered.
+
 `run_experiment` is an autoscaling Runpod Serverless queue endpoint (Runpod SDK
 `@app.queue`). Each call fits one candidate training recipe to a set of images and
 returns metrics + reconstructions. The research agent (agent.py) fans out many of
@@ -7,7 +10,7 @@ these calls in parallel; Runpod scales workers from 0 to `MAX_WORKERS` and back 
 
 Run a smoke test against real Runpod GPUs:
     rp flash dev app.py --once
-Deploy as a persistent endpoint:
+Deploy both endpoints (run_experiment for the agent, encode for users):
     rp flash deploy
 """
 import os
@@ -56,6 +59,43 @@ def run_experiment(job: dict) -> dict:
         "worker_id": os.environ.get("RUNPOD_POD_ID", "local"),
         "gpu": per_image[0]["device"],
     }
+
+
+@app.queue(
+    name="encode",
+    gpu=["4090", runpod.GpuGroup.AMPERE_24, runpod.GpuGroup.ADA_48_PRO],
+    workers=(0, 3),
+    idle_timeout=60,
+    dependencies=["numpy", "pillow", "requests"],
+    execution_timeout_ms=10 * 60 * 1000,
+)
+def encode(job: dict) -> dict:
+    """Paper -> endpoint: encode an image as N 2D Gaussians with the recipe the agent discovered.
+
+    job = {"image": URL or base64-encoded PNG/JPEG, "num_gaussians": 2000, "steps": 1500, "max_side": 384,
+           "recipe": "agent" | "baseline"}
+    Returns PSNR/SSIM, the reconstruction (JPEG, base64) and the compact Gaussian file (.npz, base64),
+    which `gs2d.decode()` renders back to pixels on any CPU.
+    """
+    import base64
+    import types
+
+    try:
+        import gs2d
+    except ImportError:
+        gs2d = types.ModuleType("gs2d")
+        exec(job["gs2d_src"], gs2d.__dict__)
+    src = job["image"]
+    if not str(src).startswith("http"):
+        src = base64.b64decode(src)
+    img = gs2d.load_image(src, max_side=int(job.get("max_side", 384)))
+    base = gs2d.AGENT_RECIPE if job.get("recipe", "agent") == "agent" else gs2d.DEFAULT_CONFIG
+    cfg = {**base, "num_gaussians": int(job.get("num_gaussians", 2000)), "steps": int(job.get("steps", 1500)),
+           "max_side": int(job.get("max_side", 384))}
+    r = gs2d.fit(cfg, img, return_image=True, return_params=True)
+    r.pop("curve", None)
+    r["recipe"] = job.get("recipe", "agent")
+    return r
 
 
 @runpod.local_entrypoint

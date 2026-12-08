@@ -36,6 +36,10 @@ DEFAULT_CONFIG = {
     "max_side": 384,
 }
 
+# Recipe found autonomously by agent.py (runs/showcase): +1.90 dB search, +2.34 dB held-out vs DEFAULT_CONFIG.
+AGENT_RECIPE = {**DEFAULT_CONFIG, "lr_xy": 0.005, "lr_chol": 0.02, "lr_color": 0.02, "init": "grid",
+                "respawn_every": 600, "respawn_frac": 0.1}
+
 KNOB_SPACE = {
     "lr_xy": [1e-4, 3e-2],
     "lr_chol": [1e-4, 5e-2],
@@ -113,7 +117,7 @@ def _ssim(x, y, C1=0.01 ** 2, C2=0.03 ** 2):
     return m.mean()
 
 
-def fit(config: dict, image, return_image: bool = True) -> dict:
+def fit(config: dict, image, return_image: bool = True, return_params: bool = False, on_snapshot=None) -> dict:
     """Fit N 2D Gaussians to `image` (HxWx3 float array in [0,1]). Returns metrics."""
     import numpy as np
     import torch
@@ -248,6 +252,8 @@ def fit(config: dict, image, return_image: bool = True) -> dict:
             with torch.no_grad():
                 mse = ((pred.clamp(0, 1) - gt_flat) ** 2).mean().item()
             curve.append([t, round(-10 * math.log10(max(mse, 1e-10)), 3)])
+            if on_snapshot is not None:  # used by make_gif.py for visualisation only
+                on_snapshot(t, pred.detach().clamp(0, 1).reshape(H, W, 3).cpu().numpy(), curve[-1][1])
         # error-guided respawn: relocate the weakest Gaussians to the worst pixels
         re = int(cfg["respawn_every"])
         if re and t > 0 and t % re == 0 and t < 0.8 * T:
@@ -310,4 +316,41 @@ def fit(config: dict, image, return_image: bool = True) -> dict:
         buf = io.BytesIO()
         Image.fromarray((pred.reshape(H, W, 3).cpu().numpy() * 255).round().astype("uint8")).save(buf, "JPEG", quality=92)
         res["recon_jpeg_b64"] = base64.b64encode(buf.getvalue()).decode()
+    if return_params:
+        with torch.no_grad():
+            c = torch.sigmoid(col) if cfg["color_activation"] == "sigmoid" else col
+            P_ = {"mu": torch.tanh(mu_raw), "l11": inv0 * torch.exp(chol[:, 0].clamp(-6, 6)), "l21": inv0 * chol[:, 1],
+                  "l22": inv0 * torch.exp(chol[:, 2].clamp(-6, 6)), "color": c}
+            buf = io.BytesIO()
+            np.savez_compressed(buf, size=np.array([W, H, R], dtype=np.int32),
+                                **{k: v.float().cpu().numpy().astype(np.float16) for k, v in P_.items()})
+        res["params_npz_b64"] = base64.b64encode(buf.getvalue()).decode()
+        res["params_bytes"] = len(buf.getvalue())
     return res
+
+
+def decode(npz_bytes: bytes):
+    """Render an image from the compact .npz Gaussian file produced by fit(..., return_params=True).
+    Pure numpy, CPU only; this is the 'decoder' half of the codec. Returns HxWx3 float array."""
+    import numpy as np
+
+    z = np.load(io.BytesIO(npz_bytes))
+    W, H, R = (int(v) for v in z["size"])
+    mu, l11, l21, l22, c = (z[k].astype(np.float32) for k in ("mu", "l11", "l21", "l22", "color"))
+    out = np.zeros((H * W, 3), np.float32)
+    off = np.arange(-R, R + 1)
+    oy, ox = (a.reshape(-1) for a in np.meshgrid(off, off, indexing="ij"))
+    for s in range(0, len(mu), 512):  # chunk to bound memory
+        m = mu[s:s + 512]
+        cx = np.round((m[:, 0] + 1) / 2 * W - 0.5).astype(int)
+        cy = np.round((m[:, 1] + 1) / 2 * H - 0.5).astype(int)
+        jx, jy = cx[:, None] + ox[None], cy[:, None] + oy[None]
+        valid = (jx >= 0) & (jx < W) & (jy >= 0) & (jy < H)
+        dx = (jx + 0.5) / W * 2 - 1 - m[:, 0:1]
+        dy = (jy + 0.5) / H * 2 - 1 - m[:, 1:2]
+        y1 = l11[s:s + 512, None] * dx + l21[s:s + 512, None] * dy
+        y2 = l22[s:s + 512, None] * dy
+        w = np.exp(-0.5 * (y1 * y1 + y2 * y2)) * valid
+        flat = np.clip(jy, 0, H - 1) * W + np.clip(jx, 0, W - 1)
+        np.add.at(out, flat.reshape(-1), (w[..., None] * c[s:s + 512, None, :]).reshape(-1, 3))
+    return out.reshape(H, W, 3).clip(0, 1)

@@ -152,6 +152,31 @@ Return JSON:
     return obj.get("analysis", ""), exps, cost
 
 
+def random_propose(hist, k, budget, rnd, rounds):
+    """Control condition: standard random search over the same space and budget (no LLM)."""
+    import math
+    exps, seen = [], {json.dumps(gs2d.sanitize(h["config"]), sort_keys=True) for h in hist}
+    while len(exps) < k:
+        cfg = {}
+        for knob, sp in gs2d.KNOB_SPACE.items():
+            if isinstance(sp[0], str):
+                cfg[knob] = random.choice(sp)
+            elif knob.startswith("lr_"):
+                cfg[knob] = math.exp(random.uniform(math.log(sp[0]), math.log(sp[1])))
+            elif knob == "respawn_every":
+                cfg[knob] = 0 if random.random() < 0.5 else random.randint(100, 1000)
+            else:
+                cfg[knob] = random.uniform(*sp)
+        cfg = gs2d.sanitize(cfg)
+        cfg["num_gaussians"], cfg["steps"] = budget["N"], budget["T"]
+        key = json.dumps(cfg, sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
+        exps.append({"name": f"random_{rnd}_{len(exps)}", "hypothesis": "(random search)", "parent": None, "config": cfg})
+    return "random search control (no LLM)", exps, 0.0
+
+
 # ----------------------------------------------------------------------------- executors
 class RunpodExecutor:
     def __init__(self, app="splatlab", name="run_experiment"):
@@ -369,6 +394,8 @@ def main():
     ap.add_argument("--parallel", type=int, default=8)
     ap.add_argument("--out", default=None)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--planner", choices=["llm", "random"], default="llm",
+                    help="llm = GLM-5.3 research agent; random = random-search control at the same budget")
     a = ap.parse_args()
     random.seed(a.seed)
 
@@ -381,6 +408,7 @@ def main():
     stats = {"gpu_seconds": 0.0, "workers": set(), "gpus": set(), "llm_cost_usd": 0.0, "wall_seconds": 0.0}
     t_start = time.time()
     hist, analyses = [], []
+    plan = propose if a.planner == "llm" else random_propose
 
     def absorb(res):
         for r in res:
@@ -394,10 +422,10 @@ def main():
             base = gs2d.sanitize({"num_gaussians": a.gaussians, "steps": a.steps})
             seed_exps = [{"name": "baseline", "hypothesis": "GaussianImage-style default recipe (reference point).",
                           "parent": None, "config": base}]
-            analysis, more, cost = propose([], a.per_round - 1, budget, rnd + 1, a.rounds) if a.per_round > 1 else ("", [], 0)
+            analysis, more, cost = plan([], a.per_round - 1, budget, rnd + 1, a.rounds) if a.per_round > 1 else ("", [], 0)
             exps = seed_exps + more
         else:
-            analysis, exps, cost = propose(hist, a.per_round, budget, rnd + 1, a.rounds)
+            analysis, exps, cost = plan(hist, a.per_round, budget, rnd + 1, a.rounds)
         stats["llm_cost_usd"] += cost
         analyses.append(analysis)
         print(f"\n-- round {rnd + 1}/{a.rounds} plan: {analysis[:300]}")

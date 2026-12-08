@@ -5,3 +5,6 @@ __pycache__/
 *.tar.gz
 .env*
 runs/*.log
+!runs/agent_seed1/
+!runs/random_seed0/
+!runs/random_seed1/

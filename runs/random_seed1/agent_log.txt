@@ -1,0 +1,83 @@
+== SplatLab-on-Runpod | backend=runpod | N=2000 T=1500 | out=runs/random_seed1
+
+-- round 1/5 plan: random search control (no LLM)
+   · baseline: GaussianImage-style default recipe (reference point).
+   · random_1_0: (random search)
+   · random_1_1: (random search)
+   · random_1_2: (random search)
+   · random_1_3: (random search)
+   · random_1_4: (random search)
+  ✓ random_1_4                         PSNR 10.902  SSIM 0.2703  [RTX PRO 6000 Blackwell Serve cmifjxv2 22.9s]
+  ✓ random_1_3                         PSNR 25.123  SSIM 0.7218  [RTX PRO 6000 Blackwell Serve cmifjxv2 8.9s]
+  ✓ baseline                           PSNR 25.876  SSIM 0.7309  [RTX PRO 6000 Blackwell Serve iopwu4i5 12.6s]
+  ✓ random_1_1                         PSNR 15.129  SSIM 0.3525  [RTX PRO 6000 Blackwell Serve cmifjxv2 20.6s]
+  ✓ random_1_0                         PSNR 25.303  SSIM 0.7048  [RTX PRO 6000 Blackwell Serve cmifjxv2 11.1s]
+  ✓ random_1_2                         PSNR 11.783  SSIM 0.3242  [RTX PRO 6000 Blackwell Serve cmifjxv2 20.4s]
+   round wall 97.5s | best so far baseline 25.876 dB
+
+-- round 2/5 plan: random search control (no LLM)
+   · random_2_0: (random search)
+   · random_2_1: (random search)
+   · random_2_2: (random search)
+   · random_2_3: (random search)
+   · random_2_4: (random search)
+   · random_2_5: (random search)
+  ✓ random_2_3                         PSNR 19.515  SSIM 0.5556  [GeForce RTX 4090 gv5enlbz 19.7s]
+  ✓ random_2_5                         PSNR 19.872  SSIM 0.4702  [RTX PRO 6000 Blackwell Serve cmifjxv2 20.4s]
+  ✓ random_2_2                         PSNR 22.464  SSIM 0.5662  [RTX PRO 6000 Blackwell Serve z4tcngvw 34.6s]
+  ✓ random_2_1                         PSNR 20.003  SSIM 0.4263  [GeForce RTX 4090 gv5enlbz 19.7s]
+  ✓ random_2_0                         PSNR 24.803  SSIM 0.7325  [RTX PRO 6000 Blackwell Serve iopwu4i5 22.0s]
+  ✓ random_2_4                         PSNR 18.476  SSIM 0.3404  [RTX PRO 6000 Blackwell Serve xq9hi7x2 22.2s]
+   round wall 83.3s | best so far baseline 25.876 dB
+
+-- round 3/5 plan: random search control (no LLM)
+   · random_3_0: (random search)
+   · random_3_1: (random search)
+   · random_3_2: (random search)
+   · random_3_3: (random search)
+   · random_3_4: (random search)
+   · random_3_5: (random search)
+  ✓ random_3_0                         PSNR 22.336  SSIM 0.5641  [GeForce RTX 4090 gv5enlbz 15.1s]
+  ✓ random_3_3                         PSNR 22.971  SSIM 0.5566  [RTX PRO 6000 Blackwell Serve xq9hi7x2 20.6s]
+  ✓ random_3_5                         PSNR 19.986  SSIM 0.4063  [RTX PRO 6000 Blackwell Serve mgjd9vxc 20.3s]
+  ✓ random_3_2                         PSNR 19.625  SSIM 0.3645  [RTX PRO 6000 Blackwell Serve z4tcngvw 20.2s]
+  ✓ random_3_4                         PSNR 22.144  SSIM 0.5035  [RTX PRO 6000 Blackwell Serve iopwu4i5 20.4s]
+  ✓ random_3_1                         PSNR 7.355  SSIM 0.2693  [RTX PRO 6000 Blackwell Serve cmifjxv2 34.7s]
+   round wall 52.9s | best so far baseline 25.876 dB
+
+-- round 4/5 plan: random search control (no LLM)
+   · random_4_0: (random search)
+   · random_4_1: (random search)
+   · random_4_2: (random search)
+   · random_4_3: (random search)
+   · random_4_4: (random search)
+   · random_4_5: (random search)
+  ✓ random_4_5                         PSNR 24.108  SSIM 0.6671  [RTX PRO 6000 Blackwell Serve mgjd9vxc 20.3s]
+  ✓ random_4_1                         PSNR 23.573  SSIM 0.6383  [RTX PRO 6000 Blackwell Serve cmifjxv2 20.4s]
+  ✓ random_4_3                         PSNR 7.811  SSIM 0.2356  [RTX PRO 6000 Blackwell Serve xq9hi7x2 20.5s]
+  ✓ random_4_4                         PSNR 21.712  SSIM 0.5236  [RTX PRO 6000 Blackwell Serve z4tcngvw 11.9s]
+  ✓ random_4_2                         PSNR 22.088  SSIM 0.4983  [RTX PRO 6000 Blackwell Serve iopwu4i5 20.5s]
+  ✓ random_4_0                         PSNR 22.459  SSIM 0.6162  [GeForce RTX 4090 gv5enlbz 19.1s]
+   round wall 32.0s | best so far baseline 25.876 dB
+
+-- round 5/5 plan: random search control (no LLM)
+   · random_5_0: (random search)
+   · random_5_1: (random search)
+   · random_5_2: (random search)
+   · random_5_3: (random search)
+   · random_5_4: (random search)
+   · random_5_5: (random search)
+  ✓ random_5_4                         PSNR 22.197  SSIM 0.4995  [GeForce RTX 4090 gv5enlbz 15.1s]
+  ✓ random_5_1                         PSNR 20.215  SSIM 0.3944  [RTX PRO 6000 Blackwell Serve cmifjxv2 20.6s]
+  ✓ random_5_3                         PSNR 25.062  SSIM 0.6883  [RTX PRO 6000 Blackwell Serve z4tcngvw 15.7s]
+  ✓ random_5_2                         PSNR 22.168  SSIM 0.5490  [GeForce RTX 4090 gv5enlbz 15.0s]
+  ✓ random_5_5                         PSNR 22.425  SSIM 0.6311  [RTX PRO 6000 Blackwell Serve xq9hi7x2 25.4s]
+  ✓ random_5_0                         PSNR 18.308  SSIM 0.4113  [RTX PRO 6000 Blackwell Serve iopwu4i5 20.8s]
+   round wall 37.8s | best so far baseline 25.876 dB
+
+-- held-out generalisation check
+  ✓ baseline_heldout                   PSNR 28.172  SSIM 0.8134  [GeForce RTX 4090 gv5enlbz 9.1s]
+  ✓ best_heldout(baseline)             PSNR 28.173  SSIM 0.8133  [RTX PRO 6000 Blackwell Serve z4tcngvw 15.9s]
+
+== done in 5.4 min | GPU 617s on 6 workers | LLM $0.003
+   report: runs/random_seed1/report.md
