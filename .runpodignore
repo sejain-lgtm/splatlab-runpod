@@ -2,3 +2,8 @@ docs_assets/
 runs/
 data/
 *.md
+compare_planners.py
+make_gif.py
+encode.py
+agent.py
+docs/
